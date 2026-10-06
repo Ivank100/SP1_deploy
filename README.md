@@ -1,11 +1,11 @@
 <!--
-This file is the main project guide for LectureSense.
+This file is the main project guide for CoursePro.
 It explains the product, stack, setup steps, and available features.
 -->
 
-# LectureSense
+# CoursePro
 
-LectureSense is a full-stack lecture workspace for students and instructors. It supports course-based lecture uploads, AI question answering over lecture content, instructor analytics, study materials, and audio/slides workflows.
+CoursePro is a full-stack lecture workspace for students and instructors. It supports course-based lecture uploads, AI question answering over lecture content, instructor analytics, study materials, and audio/slides workflows.
 
 ## What The Current Codebase Supports
 

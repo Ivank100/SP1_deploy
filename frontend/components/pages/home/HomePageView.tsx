@@ -61,7 +61,7 @@ export default function HomePageView({ page }: HomePageViewProps) {
               <div className="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold text-lg">L</span>
               </div>
-              <h1 className="text-2xl font-bold text-gray-900">LectureSense</h1>
+              <h1 className="text-2xl font-bold text-gray-900">CoursePro</h1>
             </div>
             <nav className="flex items-center space-x-4">
               {user && (

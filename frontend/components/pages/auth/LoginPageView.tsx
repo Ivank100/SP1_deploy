@@ -22,7 +22,7 @@ export default function LoginPageView({ page }: LoginPageViewProps) {
             <span className="text-white font-bold text-xl">L</span>
           </div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to LectureSense
+            Sign in to CoursePro
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
             Or{' '}

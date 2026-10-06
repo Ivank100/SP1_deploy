@@ -3,9 +3,9 @@ This file documents the frontend app setup and local workflow.
 It is the quick reference for running or extending the Next.js client.
 -->
 
-# LectureSense Frontend
+# CoursePro Frontend
 
-Next.js frontend for LectureSense - AI-powered lecture Q&A system.
+Next.js frontend for CoursePro - AI-powered lecture Q&A system.
 
 ## Features
 

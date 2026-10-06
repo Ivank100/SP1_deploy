@@ -13,7 +13,7 @@ from .routers import auth, courses, instructor, lectures
 from .routers.lectures import audio, queries, slides, study_materials
 
 app = FastAPI(
-    title="LectureSense API",
+    title="CoursePro API",
     description="RAG-based lecture Q&A system",
     version="2.0.0",
 )
@@ -43,7 +43,7 @@ app.mount("/uploads", StaticFiles(directory=uploads_path), name="uploads")
 @app.get("/")
 async def root():
     return {
-        "message": "LectureSense API",
+        "message": "CoursePro API",
         "version": "2.0.0",
         "docs": "/docs",
     }
