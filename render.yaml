@@ -1,0 +1,50 @@
+# Render Blueprint for the CoursePro backend on Render's free plan.
+# Dashboard → New → Blueprint → pick this repo. Render asks for the values marked sync: false.
+services:
+  - type: web
+    name: coursepro-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: free-hosting
+    buildCommand: pip install -r requirements-lite.txt
+    startCommand: uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Secrets: entered in the dashboard, never stored in git
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # AI provider: Google Gemini (free tier) through its OpenAI-compatible API
+      - key: OPENAI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
+      - key: LLM_CHAT_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-2
+      - key: PGVECTOR_DIM
+        value: "1536"
+      - key: EMBEDDING_ALLOW_TRUNCATE
+        value: "true"
+      - key: WHISPER_USE_API
+        value: "false"
+      # Public demo
+      - key: DEMO_MODE
+        value: "true"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: AI_DAILY_LIMIT_PER_USER
+        value: "20"
+      - key: AI_DAILY_LIMIT_GLOBAL
+        value: "300"
+      - key: UPLOAD_DAILY_LIMIT_PER_USER
+        value: "2"
+      - key: REGISTER_DAILY_LIMIT_PER_IP
+        value: "3"

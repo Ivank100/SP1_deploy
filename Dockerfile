@@ -1,11 +1,8 @@
-# This file defines how to build the app into a Docker image.
-# It is used for containerized runs and deployment packaging.
-
-# This file builds the project into a container image.
+# This file builds the backend into a container image.
+# Full install (docling + local Whisper, needs ~2 GB RAM). Runs on any Docker host that sets $PORT.
+# For small free hosts use requirements-lite.txt instead (see render.yaml).
 
 FROM python:3.12-slim
-
-WORKDIR /app
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -14,17 +11,24 @@ RUN apt-get update && apt-get install -y \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Cache bust: bcrypt downgrade to 3.2.2
 # Install CPU-only PyTorch first (avoids pulling 4GB of CUDA libraries)
 RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
 # Install Python dependencies (cached layer — only reruns if requirements.txt changes)
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
-# Copy app code
-COPY . .
+# Run as a non-root user
+RUN useradd -m -u 1000 user
+USER user
+ENV HOME=/home/user \
+    PATH=/home/user/.local/bin:$PATH \
+    PORT=7860
 
-EXPOSE 8000
+WORKDIR /home/user/app
+COPY --chown=user . .
+RUN mkdir -p uploads
 
-CMD ["uvicorn", "backend.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE 7860
+
+CMD ["sh", "-c", "uvicorn backend.api.main:app --host 0.0.0.0 --port ${PORT:-7860}"]

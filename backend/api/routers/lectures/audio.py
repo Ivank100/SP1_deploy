@@ -2,7 +2,7 @@
 It serves audio-related actions like transcript access and audio file handling."""
 
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from ....ingestion.audio import chunk_transcript_segments, transcribe_audio
 from ....db.postgres import (
@@ -15,18 +15,15 @@ from ....db.postgres import (
 )
 from ....services.embeddings import embed_texts
 from ....ingestion.indexer import MAX_CHUNKS_FOR_V0
+from ...dependencies.auth import get_current_user
+from ...services.permissions import ensure_lecture_access
 from ...schemas import TranscriptResponse, TranscriptSegment, TranscriptionResponse
 
 router = APIRouter(prefix="/api/lectures", tags=["audio"])
 
 
-def _ensure_audio_lecture(lecture_id: int):
-    lecture = get_lecture(lecture_id)
-    if not lecture:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Lecture with id {lecture_id} not found",
-        )
+def _ensure_audio_lecture(lecture_id: int, current_user: dict):
+    lecture = ensure_lecture_access(lecture_id, current_user)
     if lecture[7] != "audio":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -43,9 +40,11 @@ def _embed_and_store_audio_chunks(lecture_id: int, chunks_payload):
 
 
 @router.post("/{lecture_id}/transcribe", response_model=TranscriptionResponse)
-async def transcribe_audio_lecture(lecture_id: int):
+async def transcribe_audio_lecture(lecture_id: int, current_user: dict = Depends(get_current_user)):
     """Trigger (re)transcription for an audio lecture."""
-    lecture = _ensure_audio_lecture(lecture_id)
+    lecture = _ensure_audio_lecture(lecture_id, current_user)
+    if current_user["role"] != "instructor" and lecture[9] != current_user["id"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only instructors or the uploader can re-transcribe")
     file_path = lecture[2]
 
     try:
@@ -77,14 +76,9 @@ async def transcribe_audio_lecture(lecture_id: int):
 
 
 @router.get("/{lecture_id}/transcript", response_model=TranscriptResponse)
-async def get_audio_transcript(lecture_id: int):
+async def get_audio_transcript(lecture_id: int, current_user: dict = Depends(get_current_user)):
     """Return stored transcript segments for a lecture."""
-    lecture = get_lecture(lecture_id)
-    if not lecture:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Lecture with id {lecture_id} not found",
-        )
+    lecture = ensure_lecture_access(lecture_id, current_user)
 
     transcript = get_lecture_transcript(lecture_id)
     if transcript is None:

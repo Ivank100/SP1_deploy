@@ -4,9 +4,11 @@ It exposes slide content and slide-related actions used by the frontend viewer."
 
 from collections import defaultdict
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from ....db.postgres import get_chunks_for_lecture, get_lecture
+from ...dependencies.auth import get_current_user
+from ...services.permissions import ensure_lecture_access
 from ...schemas import ErrorResponse, SlideListResponse, SlideResponse
 
 router = APIRouter(prefix="/api/lectures", tags=["slides"])
@@ -17,16 +19,11 @@ router = APIRouter(prefix="/api/lectures", tags=["slides"])
     response_model=SlideListResponse,
     responses={404: {"model": ErrorResponse}},
 )
-async def get_slides(lecture_id: int):
+async def get_slides(lecture_id: int, current_user: dict = Depends(get_current_user)):
     """
     Return slide-level text for a slides lecture by aggregating chunks per slide number.
     """
-    lecture = get_lecture(lecture_id)
-    if not lecture:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Lecture with id {lecture_id} not found",
-        )
+    lecture = ensure_lecture_access(lecture_id, current_user)
 
     if lecture[7] != "slides":
         raise HTTPException(

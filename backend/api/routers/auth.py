@@ -4,7 +4,7 @@ It handles login, registration, and current-user flows used by the frontend."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ...core.auth import create_access_token
+from ...core.auth import MAX_PASSWORD_BYTES, create_access_token, hash_password, verify_password
 from ...db.postgres import create_user, get_user_by_email
 from ..dependencies.auth import get_current_user
 from ..schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
@@ -24,6 +24,12 @@ async def register(request: RegisterRequest):
             detail="Invalid role. Must be 'student' or 'instructor'",
         )
     
+    if len(request.password) < 8 or len(request.password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password must be 8 to {MAX_PASSWORD_BYTES} bytes long",
+        )
+
     # Check if user already exists
     existing = get_user_by_email(request.email)
     if existing:
@@ -34,7 +40,7 @@ async def register(request: RegisterRequest):
     
     # Create user
     try:
-        user_id = create_user(request.email, request.password, request.role)
+        user_id = create_user(request.email, hash_password(request.password), request.role)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -68,7 +74,7 @@ async def login(request: LoginRequest):
     
     user_id, email, password_hash, role, _ = user
     
-    if request.password != password_hash:
+    if not verify_password(request.password, password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",

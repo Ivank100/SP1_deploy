@@ -6,7 +6,7 @@ Services import it so chat, embeddings, and generation use one shared configurat
 import requests
 from typing import List
 
-from ..core.config import OPENAI_API_KEY, OPENAI_BASE_URL, LLM_CHAT_MODEL
+from ..core.config import LLM_CHAT_MODEL, LLM_REASONING_EFFORT, OPENAI_API_KEY, OPENAI_BASE_URL
 
 
 class OpenAIClient:
@@ -54,10 +54,12 @@ class OpenAIClient:
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
+        if LLM_REASONING_EFFORT:
+            payload["reasoning_effort"] = LLM_REASONING_EFFORT
         resp = self.session.post(url, json=payload, timeout=120)
 
         if not resp.ok:
             raise RuntimeError(f"LLM API error {resp.status_code}: {resp.text}")
 
         data = resp.json()
-        return data["choices"][0]["message"]["content"]
+        return data["choices"][0]["message"].get("content") or ""

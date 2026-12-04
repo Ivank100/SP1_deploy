@@ -27,7 +27,7 @@ from ....services.analytics import get_lecture_analytics
 from ...schemas import UploadResponse
 from ...services.permissions import ensure_lecture_access, get_lecture_or_404
 from ...services.responses import lecture_to_response
-from ...services.uploads import AUDIO_EXTENSIONS, DOCUMENT_EXTENSIONS, MAX_FILE_SIZE, SLIDE_EXTENSIONS
+from ...services.uploads import AUDIO_EXTENSIONS, DOCUMENT_EXTENSIONS, MAX_FILE_SIZE, SLIDE_EXTENSIONS, ensure_audio_supported
 
 ALLOWED_EXTENSIONS = DOCUMENT_EXTENSIONS | AUDIO_EXTENSIONS | SLIDE_EXTENSIONS
 
@@ -36,6 +36,7 @@ async def process_lecture_upload(file, course_id: Optional[int] = None, created_
     file_ext = Path(file.filename or "").suffix.lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file type. Allowed: PDF, DOCX, MP3, WAV, M4A, PPT, PPTX.")
+    ensure_audio_supported(file_ext)
     contents = await file.read()
     if len(contents) > MAX_FILE_SIZE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"File too large. Maximum size is {MAX_FILE_SIZE / (1024*1024):.0f}MB")
