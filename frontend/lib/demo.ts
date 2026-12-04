@@ -11,3 +11,5 @@ export const DEMO_ACCOUNTS = {
 } as const;
 
 export type DemoRole = keyof typeof DEMO_ACCOUNTS;
+
+export const SOURCE_CODE_URL = process.env.NEXT_PUBLIC_SOURCE_CODE_URL || 'https://github.com/Ivank100/SP1_deploy';
