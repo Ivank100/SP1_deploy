@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from ..core.config import UPLOAD_DIR
+from ..demo_seed import start_demo_seeding
+from .guards import DemoGuardMiddleware
 from .routers import auth, courses, instructor, lectures
 from .routers.lectures import audio, queries, slides, study_materials
 
@@ -18,6 +20,8 @@ app = FastAPI(
     version="2.0.0",
 )
 
+# Added first so CORS (added last, outermost) also covers the guard's error responses.
+app.add_middleware(DemoGuardMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -38,6 +42,11 @@ app.include_router(slides.router)
 uploads_path = Path(UPLOAD_DIR).resolve()
 uploads_path.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=uploads_path), name="uploads")
+
+
+@app.on_event("startup")
+async def seed_demo_data():
+    start_demo_seeding()
 
 
 @app.get("/")

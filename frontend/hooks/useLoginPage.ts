@@ -6,6 +6,7 @@
  */
 import { useState } from 'react';
 import { apiClient } from '@/lib/api';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, type DemoRole } from '@/lib/demo';
 
 type RouterLike = {
   push: (href: string) => void;
@@ -17,19 +18,30 @@ export function useLoginPage(router: RouterLike) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const signIn = async (signInEmail: string, signInPassword: string) => {
     setError(null);
     setLoading(true);
 
     try {
-      await apiClient.login(email, password);
+      await apiClient.login(signInEmail, signInPassword);
       router.push('/');
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await signIn(email, password);
+  };
+
+  const signInAsDemo = async (role: DemoRole) => {
+    const account = DEMO_ACCOUNTS[role];
+    setEmail(account.email);
+    setPassword(DEMO_PASSWORD);
+    await signIn(account.email, DEMO_PASSWORD);
   };
 
   return {
@@ -40,5 +52,6 @@ export function useLoginPage(router: RouterLike) {
     password,
     setEmail,
     setPassword,
+    signInAsDemo,
   };
 }

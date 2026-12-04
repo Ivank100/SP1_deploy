@@ -4,6 +4,7 @@
  */
 import './globals.css'
 import type { Metadata } from 'next'
+import ServerWakeBanner from '@/components/reusable/ServerWakeBanner'
 
 export const metadata: Metadata = {
   title: 'CoursePro - AI-Powered Lecture Q&A',
@@ -17,7 +18,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <ServerWakeBanner />
+        {children}
+      </body>
     </html>
   )
 }

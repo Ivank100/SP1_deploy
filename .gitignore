@@ -49,6 +49,9 @@ uploads/
 *.pptx
 *.ppt
 
+# Bundled demo lectures for the public demo
+!demo/lectures/*.pdf
+
 # OS
 .DS_Store
 Thumbs.db

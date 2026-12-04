@@ -18,6 +18,7 @@ from ....ingestion.files import delete_stored_file
 from ....ingestion.indexer import ingest_audio, ingest_pdf, ingest_slides
 from ...dependencies.auth import get_current_user
 from ...schemas import UploadRequestListResponse, UploadRequestResponse, UploadResponse
+from ...services.uploads import ensure_audio_supported
 from ..lectures import process_lecture_upload
 from .shared import (
     ALLOWED_EXTENSIONS,
@@ -67,6 +68,7 @@ async def create_upload_request(
     file_ext = Path(file.filename or "").suffix.lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file type. Allowed: PDF, MP3, WAV, M4A, PPT, PPTX.")
+    ensure_audio_supported(file_ext)
     contents = await file.read()
     if len(contents) > MAX_FILE_SIZE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"File too large. Maximum size is {MAX_FILE_SIZE / (1024*1024):.0f}MB")

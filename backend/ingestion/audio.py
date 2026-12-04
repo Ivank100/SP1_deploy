@@ -15,6 +15,9 @@ except ImportError:
 
 from ..core.config import OPENAI_API_KEY, OPENAI_BASE_URL, WHISPER_MODEL, WHISPER_USE_API
 
+# Audio needs either local Whisper (full install) or a transcription API.
+AUDIO_ENABLED = WHISPER_USE_API or WHISPER_AVAILABLE
+
 
 class TranscriptionError(RuntimeError):
     """Raised when Whisper transcription fails."""

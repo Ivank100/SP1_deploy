@@ -43,8 +43,8 @@ async def get_lecture_by_id(lecture_id: int, current_user: dict = Depends(get_cu
 
 
 @router.get("/{lecture_id}/status", response_model=LectureStatusResponse)
-async def get_lecture_status(lecture_id: int):
-    lecture = get_lecture_or_404(lecture_id)
+async def get_lecture_status(lecture_id: int, current_user: dict = Depends(get_current_user)):
+    lecture = ensure_lecture_access(lecture_id, current_user)
     return LectureStatusResponse(
         lecture_id=lecture_id,
         status=lecture[4],

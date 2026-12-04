@@ -30,32 +30,62 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
 if EMBEDDING_MODEL is not None:
     EMBEDDING_MODEL = EMBEDDING_MODEL.strip()
 
+# Some providers (e.g. Gemini) return longer vectors than pgvector can index (max 2000).
+# When true, longer vectors are cut to PGVECTOR_DIM and re-normalised (Matryoshka-style truncation).
+EMBEDDING_ALLOW_TRUNCATE = os.getenv("EMBEDDING_ALLOW_TRUNCATE", "false").lower() == "true"
+
+# Optional reasoning effort sent with chat requests (e.g. "none" or "low" for Gemini thinking models).
+LLM_REASONING_EFFORT = (os.getenv("LLM_REASONING_EFFORT") or "").strip() or None
+
 # Whisper API settings. The same OpenAI key/base URL above are reused if local Whisper is unavailable.
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "whisper-1")
 WHISPER_USE_API = os.getenv("WHISPER_USE_API", "true").lower() == "true"
 
 # Database Configuration - REQUIRED (no defaults for security)
+# Either DATABASE_URL (e.g. a Neon connection string) or the separate POSTGRES_* values.
+DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip() or None
 PG_HOST = os.getenv("POSTGRES_HOST")
-if not PG_HOST:
-    raise ValueError("POSTGRES_HOST environment variable is required")
-
 PG_PORT = int(os.getenv("POSTGRES_PORT", "5432"))  # Default PostgreSQL port
 PG_DB = os.getenv("POSTGRES_DB")
-if not PG_DB:
-    raise ValueError("POSTGRES_DB environment variable is required")
-
 PG_USER = os.getenv("POSTGRES_USER")
-if not PG_USER:
-    raise ValueError("POSTGRES_USER environment variable is required")
-
 PG_PASS = os.getenv("POSTGRES_PASSWORD")
-if not PG_PASS:
-    raise ValueError("POSTGRES_PASSWORD environment variable is required")
+PG_SSLMODE = (os.getenv("POSTGRES_SSLMODE") or "").strip() or None
+
+if not DATABASE_URL:
+    for _name, _value in (
+        ("POSTGRES_HOST", PG_HOST),
+        ("POSTGRES_DB", PG_DB),
+        ("POSTGRES_USER", PG_USER),
+        ("POSTGRES_PASSWORD", PG_PASS),
+    ):
+        if not _value:
+            raise ValueError(f"{_name} environment variable is required (or set DATABASE_URL)")
 
 PG_DIM = int(os.getenv("PGVECTOR_DIM", "1536"))
 
 # File storage
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
+MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "50"))
+
+# JWT authentication - REQUIRED
+JWT_SECRET_KEY = (os.getenv("JWT_SECRET_KEY") or "").strip()
+if len(JWT_SECRET_KEY) < 32:
+    raise ValueError(
+        "JWT_SECRET_KEY environment variable is required and must be at least 32 characters. "
+        'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+    )
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+JWT_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+
+# Public demo: seeds demo accounts and a demo course, and protects them from edits.
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "coursepro-demo")
+
+# Daily limits per user (0 = unlimited). Keep the free AI quota from being used up.
+AI_DAILY_LIMIT_PER_USER = int(os.getenv("AI_DAILY_LIMIT_PER_USER", "0"))
+UPLOAD_DAILY_LIMIT_PER_USER = int(os.getenv("UPLOAD_DAILY_LIMIT_PER_USER", "0"))
+AI_DAILY_LIMIT_GLOBAL = int(os.getenv("AI_DAILY_LIMIT_GLOBAL", "0"))
+REGISTER_DAILY_LIMIT_PER_IP = int(os.getenv("REGISTER_DAILY_LIMIT_PER_IP", "0"))
 
 # Flashcard count range (user-selectable) - easy to modify
 FLASHCARD_COUNT_MIN = 1

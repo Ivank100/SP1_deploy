@@ -1,0 +1,17 @@
+# Lightweight backend dependencies for small free hosts (e.g. Render free, 512 MB RAM).
+# No PyTorch: documents are read with pypdf / python-docx / python-pptx instead of docling,
+# and audio lectures are turned off unless WHISPER_USE_API=true with a transcription API.
+python-dotenv
+psycopg[binary]
+requests
+scikit-learn
+python-multipart
+email-validator
+fastapi
+uvicorn[standard]
+pydantic[email]
+bcrypt
+PyJWT
+pypdf
+python-docx
+python-pptx

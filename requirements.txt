@@ -7,7 +7,6 @@ python-dotenv
 psycopg[binary]
 docling
 requests
-sentence-transformers
 scikit-learn
 python-multipart
 email-validator
@@ -15,3 +14,8 @@ openai-whisper
 fastapi
 uvicorn[standard]
 pydantic[email]
+bcrypt
+PyJWT
+pypdf
+python-docx
+python-pptx

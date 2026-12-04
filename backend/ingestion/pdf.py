@@ -3,13 +3,25 @@ It prepares PDF content so later steps can chunk, embed, and cite it correctly."
 
 
 # src/pdf_utils.py
+from __future__ import annotations
+
 from collections import defaultdict
 import inspect
+import os
+from pathlib import Path
 from typing import List, Tuple
 
-from docling.datamodel.base_models import InputFormat
-from docling.document_converter import DocumentConverter, PdfFormatOption
-from docling.datamodel.pipeline_options import PdfPipelineOptions
+# Docling gives the best results (layout, tables, OCR) but needs PyTorch and a lot of RAM.
+# Without it (requirements-lite.txt) a small pure-Python reader is used instead.
+try:
+    from docling.datamodel.base_models import InputFormat
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    DOCLING_AVAILABLE = True
+except ImportError:
+    DOCLING_AVAILABLE = False
+
+USE_DOCLING = DOCLING_AVAILABLE and os.getenv("DOCUMENT_PARSER", "auto").strip().lower() != "lite"
 
 _converter_no_ocr: DocumentConverter | None = None
 _converter_ocr: DocumentConverter | None = None
@@ -43,8 +55,37 @@ def _build_converter(do_ocr: bool) -> DocumentConverter:
 
 def extract_text_from_pdf(path: str) -> str:
     """Legacy function: extract all text without page tracking."""
+    if not USE_DOCLING:
+        return "\n\n".join(text for text, _ in _lite_extract_pages(path))
     result = _get_converter(ocr=False).convert(path)
     return result.document.export_to_text()
+
+
+def _lite_extract_pages(path: str) -> List[Tuple[str, int]]:
+    """Lightweight text extraction: pypdf for PDF, python-docx for DOCX (no OCR)."""
+    suffix = Path(path).suffix.lower()
+    if suffix == ".docx":
+        import docx
+
+        document = docx.Document(path)
+        parts = [p.text.strip() for p in document.paragraphs if p.text.strip()]
+        for table in document.tables:
+            for row in table.rows:
+                cells = [cell.text.strip() for cell in row.cells]
+                if any(cells):
+                    parts.append(" | ".join(cells))
+        # DOCX files have no fixed pages, so everything is cited as page 1.
+        return [("\n".join(parts), 1)] if parts else []
+
+    from pypdf import PdfReader
+
+    reader = PdfReader(path)
+    pages = []
+    for page_no, page in enumerate(reader.pages, start=1):
+        text = (page.extract_text() or "").strip()
+        if text:
+            pages.append((text, page_no))
+    return pages
 
 
 def _extract_pages_from_doc(doc) -> dict:
@@ -75,6 +116,9 @@ def extract_text_with_pages(path: str) -> List[Tuple[str, int]]:
     Returns:
         List of (text, page_number) tuples, one entry per page that has content.
     """
+    if not USE_DOCLING:
+        return _lite_extract_pages(path)
+
     doc = _get_converter(ocr=False).convert(path).document
     pages_text = _extract_pages_from_doc(doc)
 

@@ -4,7 +4,29 @@ It extracts material from PPT and PPTX files so slides can be searched and cited
 from collections import defaultdict
 from typing import List, Tuple
 
-from .pdf import _get_converter, chunk_text_with_pages
+from .pdf import USE_DOCLING, _get_converter, chunk_text_with_pages
+
+
+def _lite_extract_slides(path: str) -> List[Tuple[str, int]]:
+    """Lightweight slide extraction with python-pptx (text boxes, tables and speaker notes)."""
+    from pptx import Presentation
+
+    slides = []
+    for slide_no, slide in enumerate(Presentation(path).slides, start=1):
+        parts = []
+        for shape in slide.shapes:
+            if getattr(shape, "has_text_frame", False) and shape.text_frame.text.strip():
+                parts.append(shape.text_frame.text.strip())
+            elif getattr(shape, "has_table", False):
+                for row in shape.table.rows:
+                    cells = [cell.text.strip() for cell in row.cells]
+                    if any(cells):
+                        parts.append(" | ".join(cells))
+        if slide.has_notes_slide and slide.notes_slide.notes_text_frame.text.strip():
+            parts.append(slide.notes_slide.notes_text_frame.text.strip())
+        if parts:
+            slides.append(("\n".join(parts), slide_no))
+    return slides
 
 
 def extract_text_with_slides(path: str) -> List[Tuple[str, int]]:
@@ -16,6 +38,9 @@ def extract_text_with_slides(path: str) -> List[Tuple[str, int]]:
 
     Returns a list of (text, slide_number) tuples.
     """
+    if not USE_DOCLING:
+        return _lite_extract_slides(path)
+
     result = _get_converter().convert(path)
     doc = result.document
 
