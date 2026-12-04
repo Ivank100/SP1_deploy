@@ -37,7 +37,7 @@ If the key ever leaks: delete it in AI Studio, make a new one, and paste it into
 
 ## 2. Neon database
 
-1. Sign up at https://neon.tech → create a project (region: Singapore) → "I just need a database connection string".
+1. Sign up at https://neon.tech → create a project (region: AWS US West 2 / Oregon, next to the Render service; Gemini refuses requests from some regions such as Render Singapore) → "I just need a database connection string".
 2. **SQL Editor**: run `CREATE EXTENSION IF NOT EXISTS vector;`
 3. **Connect** → copy the connection string (`postgresql://…?sslmode=require`).
 

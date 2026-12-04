@@ -5,7 +5,7 @@ services:
     name: coursepro-api
     runtime: python
     plan: free
-    region: singapore
+    region: oregon  # Gemini API blocks requests from Render's Singapore region
     branch: free-hosting
     buildCommand: pip install -r requirements-lite.txt
     startCommand: uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT
