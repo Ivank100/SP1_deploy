@@ -35,7 +35,9 @@ class OpenAIClient:
         url = f"{self.base_url.rstrip('/')}/embeddings"
         payload = {"model": model, "input": texts}
         resp = self.session.post(url, json=payload, timeout=120)
-        resp.raise_for_status()
+        if not resp.ok:
+            # Include the provider's message (e.g. "API key not valid", "model not found").
+            raise RuntimeError(f"Embedding API error {resp.status_code} for model {model!r}: {resp.text[:800]}")
         data = resp.json()
         return [item["embedding"] for item in data["data"]]
 
